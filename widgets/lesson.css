@@ -1,0 +1,46 @@
+/* Base lesson typography for /tutor lessons. Link after widgets.css.
+   A workspace may add its own course.css on top. */
+:root {
+  --l-fg: var(--tw-fg, #1d1f23);
+  --l-bg: var(--tw-bg, #fffef9);
+  --l-muted: var(--tw-muted, #6a6f78);
+  --l-accent: var(--tw-accent, #2557d6);
+  --l-rule: var(--tw-border, #dcdcd6);
+  --l-serif: "Charter", "Iowan Old Style", "Source Serif Pro", Georgia, serif;
+}
+html { background: var(--l-bg); }
+body.lesson {
+  margin: 0 auto; max-width: 44rem; padding: 2.5rem 1.4rem 5rem;
+  font: 1.08rem/1.65 var(--l-serif); color: var(--l-fg); background: var(--l-bg);
+  -webkit-font-smoothing: antialiased;
+}
+.lesson h1, .lesson h2, .lesson h3 { font-family: var(--tw-sans); line-height: 1.2; letter-spacing: -.01em; }
+.lesson h1 { font-size: 2rem; margin: .2rem 0 .8rem; }
+.lesson h2 { font-size: 1.35rem; margin: 2.6rem 0 .7rem; }
+.lesson h3 { font-size: 1.08rem; margin: 1.8rem 0 .5rem; }
+.lesson a { color: var(--l-accent); text-underline-offset: 2px; }
+.lesson code { font-family: var(--tw-mono); font-size: .88em; background: var(--tw-code-bg); padding: .08em .35em; border-radius: 4px; }
+.lesson pre { background: var(--tw-code-bg); padding: .8rem 1rem; border-radius: 8px; overflow-x: auto; font-size: .85rem; line-height: 1.5; }
+.lesson pre code { background: none; padding: 0; }
+.lesson section { scroll-margin-top: 1rem; padding: .1rem .2rem; margin: 0 -.2rem; }
+.lesson figure { margin: 1.6rem 0; }
+.lesson figure svg, .lesson figure img { max-width: 100%; height: auto; display: block; margin: 0 auto; }
+.lesson figcaption { font: .86rem/1.4 var(--tw-sans); color: var(--l-muted); margin-top: .5rem; }
+.lesson hr { border: 0; border-top: 1px solid var(--l-rule); margin: 2.5rem 0; }
+.lesson sup.cite a { font: 600 .7rem var(--tw-sans); text-decoration: none; padding: 0 .15rem; }
+
+.lesson-kicker { font: 650 .75rem var(--tw-sans); letter-spacing: .1em; text-transform: uppercase; color: var(--l-accent); }
+.lesson-lede { font-size: 1.18rem; color: var(--l-muted); margin-top: 0; }
+.objectives { font-family: var(--tw-sans); font-size: .95rem; border: 1px solid var(--l-rule); border-radius: 10px; padding: .8rem 1rem .8rem 1rem; margin: 1.4rem 0; }
+.objectives strong { display: block; font-size: .72rem; letter-spacing: .08em; text-transform: uppercase; color: var(--l-muted); margin-bottom: .3rem; }
+.objectives ul { margin: 0; padding-left: 1.2rem; }
+.key-idea { border-left: 4px solid var(--l-accent); padding: .3rem 0 .3rem 1rem; margin: 1.4rem 0; font-size: 1.12rem; }
+.callout { font: .95rem/1.5 var(--tw-sans); background: var(--tw-surface); border: 1px solid var(--l-rule); border-radius: 10px; padding: .8rem 1rem; margin: 1.4rem 0; }
+.callout.warn { background: var(--tw-warn-soft); border-color: transparent; }
+.primary-source { font: .95rem/1.5 var(--tw-sans); border: 1px solid var(--l-rule); border-left: 4px solid var(--tw-good); border-radius: 10px; padding: .8rem 1rem; margin: 2rem 0; }
+.ask-tutor { font: .95rem/1.5 var(--tw-sans); background: var(--tw-accent-soft); border-radius: 10px; padding: .8rem 1rem; margin: 2rem 0; }
+.lesson-nav { display: flex; justify-content: space-between; gap: 1rem; font: .9rem var(--tw-sans); border-top: 1px solid var(--l-rule); padding-top: 1rem; margin-top: 3rem; }
+.sources { font: .86rem/1.5 var(--tw-sans); color: var(--l-muted); }
+.sources li { margin-bottom: .3rem; }
+.t-embedded .ask-tutor { display: none; }
+@media print { .tw-controls, .tw-ask, .ask-tutor { display: none !important; } body.lesson { max-width: none; } }

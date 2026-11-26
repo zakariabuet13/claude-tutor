@@ -1,0 +1,101 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Tutor</title>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%232557d6'/%3E%3Cpath d='M8 11l8-4 8 4-8 4z' fill='white'/%3E%3Cpath d='M11 14v5c0 2 10 2 10 0v-5' fill='none' stroke='white' stroke-width='2'/%3E%3C/svg%3E">
+  <script>
+    // Apply the saved theme before first paint (auto = follow the OS).
+    try { var t = localStorage.getItem('tutor.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="stylesheet" href="/widgets/widgets.css">
+  <link rel="stylesheet" href="/app/style.css">
+  <script>window.TUTOR_APP = true;</script>
+  <script src="/vendor/purify.min.js"></script>
+  <script src="/vendor/hljs/highlight.min.js"></script>
+  <script src="/widgets/widgets.js"></script>
+  <script type="module" src="/app/app.js"></script>
+</head>
+<body>
+  <header class="topbar">
+    <a class="brand" href="#/" title="Dashboard">
+      <span class="brand-mark" aria-hidden="true"></span>
+      <span id="workspaceName">Tutor</span>
+    </a>
+    <nav class="crumbs" id="crumbs"></nav>
+    <div class="spacer"></div>
+    <div class="usage" id="usage" hidden></div>
+    <span class="conn" id="conn" title="Connection to the tutor server"></span>
+    <button class="icon-btn" id="themeBtn" type="button" aria-label="Theme"></button>
+    <button class="icon-btn" id="settingsBtn" type="button" title="Settings" aria-label="Settings">⚙</button>
+  </header>
+
+  <main class="split" id="split">
+    <section class="pane left" id="left">
+      <div id="dashboard" class="dashboard"></div>
+      <iframe id="lessonFrame" class="lesson-frame" title="Lesson" hidden></iframe>
+    </section>
+    <div class="divider" id="divider" role="separator" aria-orientation="vertical" tabindex="0" title="Drag to resize"></div>
+    <section class="pane right chat" id="chat">
+      <div class="chat-head">
+        <div>
+          <div class="chat-title" id="chatTitle">Tutor</div>
+          <div class="chat-sub" id="chatSub"></div>
+        </div>
+        <div class="chat-head-actions">
+          <button class="ghost-btn" id="resetChat" type="button" title="Start a fresh conversation (old transcript is archived)">New chat</button>
+        </div>
+      </div>
+      <div class="banner" id="banner" hidden></div>
+      <div class="messages" id="messages" aria-live="polite"></div>
+      <div class="activity" id="activity" hidden><span class="dots"><i></i><i></i><i></i></span><span id="activityText">Thinking…</span></div>
+      <div class="quick" id="quick"></div>
+      <form class="composer" id="composer">
+        <div class="quote-chip" id="quoteChip" hidden></div>
+        <div class="composer-row">
+          <textarea id="input" rows="1" placeholder="Ask your tutor anything…  (Enter to send, Shift+Enter for a new line)"></textarea>
+          <button class="send-btn" id="sendBtn" type="submit" title="Send">Send</button>
+          <button class="stop-btn" id="stopBtn" type="button" title="Stop the tutor" hidden>Stop</button>
+        </div>
+      </form>
+    </section>
+  </main>
+
+  <dialog id="settings" class="settings">
+    <form method="dialog" id="settingsForm">
+      <h2>Settings</h2>
+      <label>Tutor model
+        <select name="model">
+          <option value="sonnet">Sonnet (recommended: Pro limits last longer)</option>
+          <option value="haiku">Haiku (fastest, lightest)</option>
+          <option value="opus">Opus</option>
+          <option value="fable">Fable</option>
+        </select>
+      </label>
+      <label>Lesson-authoring model
+        <select name="authorModel">
+          <option value="">Same as tutor</option>
+          <option value="sonnet">Sonnet</option>
+          <option value="opus">Opus</option>
+          <option value="fable">Fable</option>
+        </select>
+      </label>
+      <label>Effort
+        <select name="effort">
+          <option value="">Default</option>
+          <option value="low">Low</option>
+          <option value="medium">Medium</option>
+          <option value="high">High</option>
+        </select>
+      </label>
+      <label class="check"><input type="checkbox" name="autoReact"> Tutor reacts automatically when I get a lesson question wrong</label>
+      <p class="hint">Changes apply to the next message (idle tutor sessions restart and resume). Usage counts against your Claude plan; the app removes API keys from the tutor's environment so nothing is billed to an API key.</p>
+      <div class="dialog-actions">
+        <button value="cancel" type="submit" class="ghost-btn">Cancel</button>
+        <button value="save" type="submit" class="primary-btn" id="saveSettings">Save</button>
+      </div>
+    </form>
+  </dialog>
+</body>
+</html>

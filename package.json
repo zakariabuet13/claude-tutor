@@ -1,0 +1,26 @@
+{
+  "name": "tutor-app",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Local live-tutor app: interactive lessons + a chat teacher driven by the claude CLI (subscription auth, no API billing).",
+  "type": "module",
+  "bin": {
+    "tutor": "bin/tutor.js"
+  },
+  "scripts": {
+    "start": "node bin/tutor.js",
+    "test": "node --test test/"
+  },
+  "engines": {
+    "node": ">=20"
+  },
+  "dependencies": {
+    "@highlightjs/cdn-assets": "^11.12.0",
+    "@modelcontextprotocol/sdk": "^1.32.2",
+    "dompurify": "^3.5.0",
+    "marked": "^18.3.0",
+    "mermaid": "^11.12.0",
+    "ws": "^8.23.0",
+    "zod": "^4.6.7"
+  }
+}

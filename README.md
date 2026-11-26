@@ -1,0 +1,48 @@
+# Tutor app
+
+A local web app with a lesson pane and a live teacher agent side by side. The teacher is the `claude` CLI in headless stream-json mode, so it runs on your Claude subscription login: the app strips `ANTHROPIC_API_KEY` / `ANTHROPIC_AUTH_TOKEN` from the child environment and never passes `--bare`. Each session's `system/init` event is checked: anything other than `apiKeySource: none` shows a warning in the chat.
+
+Lessons are authored by the `/tutor` skill (`~/.claude/skills/tutor/`), or from the dashboard's **Create next lesson** button.
+
+## Run
+
+```sh
+npm install
+npm link                      # installs the `tutor` command
+tutor D:\Learning\cybersecurity            # or: cd into a workspace and run `tutor`
+tutor --detach                # background; log in .tutor/server.log
+tutor --port 5000 --no-open
+npm test
+```
+
+One instance per workspace: running `tutor` again just opens the browser on the running one. The server listens on `127.0.0.1` only (default port 4317, falls back to a free one).
+
+## Layout
+
+| Path | Role |
+| --- | --- |
+| `bin/tutor.js` | CLI: single-instance check, `--detach`, opens the browser |
+| `server/index.js` | HTTP (UI, workspace files, vendor libs), WebSocket bridge, internal tool API |
+| `server/chats.js` | One `claude` process per active chat (max 3 live), transcripts, event queueing, resume |
+| `server/claude-session.js` | Spawns `claude -p --input-format stream-json …`, parses events, interrupt |
+| `server/mcp-tutor.js` | MCP server (stdio, spawned by claude) exposing `show_section`, `show_widget`, `record_evidence`, `set_mastery`, `schedule_review`, `get_progress` |
+| `server/context.js` | Context preamble for new sessions (mission, notes, glossary, learning records, progress, lesson text) |
+| `server/progress.js` | `.tutor/progress.json` store + SM-2 spaced repetition |
+| `server/lessons.js` | Lesson discovery, `lesson-meta` parsing, `lessons/` watcher |
+| `server/events.js` | Widget events → `[event] …` lines; decides react-now vs batch |
+| `public/` | UI (vanilla ES modules, no build) |
+| `widgets/` | Widget library + lesson stylesheet; copied into `<workspace>/assets/tutor/` on start so lessons also work from `file://` |
+
+## Per-workspace state (`<workspace>/.tutor/`)
+
+`progress.json` (objectives, evidence, review schedule), `sessions.json` (chat → claude session id for `--resume`), `settings.json` (model, effort, auto-react), `chats/<chatId>.jsonl` (transcripts; **New chat** archives them), `server.json`, `server.log`.
+
+Chat ids: a lesson id, `_general` (dashboard), `_review`, `_author`.
+
+## Notes
+
+- The tutor's tools: `Read, Write, Edit, Glob, Grep, WebSearch, WebFetch` + the tutor MCP. No shell. File writes are auto-accepted inside the workspace only.
+- The persona and authoring prompts are composed from the skill files at each session start, so editing `TUTOR-PERSONA.md` applies to the next new chat (resumed sessions keep their recorded system prompt; use **New chat**).
+- Sessions also appear in Claude Code's `/resume` list for the workspace, named `tutor: <chatId>`.
+- Theme: the ◐/☀/☾ button in the header cycles Auto (follows the OS) → Light → Dark. It is saved per browser and applied to the app, the lesson pane, chat widgets, code highlighting and Mermaid diagrams. Lessons opened standalone follow the OS.
+- Usage-limit errors show a banner with the reset time; the header meter shows the 5-hour and weekly windows from the CLI's rate-limit events.
