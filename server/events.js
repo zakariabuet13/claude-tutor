@@ -2,7 +2,7 @@
 // and decides whether an event should start an agent turn now or wait for the next message.
 const q = (s, n = 160) => JSON.stringify(String(s ?? '').replace(/\s+/g, ' ').slice(0, n));
 
-export function formatEvent(ev, { autoReact = true } = {}) {
+export function formatEvent(ev, { autoReact = true, lessonFirst = false } = {}) {
   const where = ev.source === 'chat' ? 'chat widget' : `lesson ${ev.lessonId || ''}`.trim();
   const tag = `${q(ev.id || '?', 60)}${ev.objective ? ` [objective ${ev.objective}]` : ''} (${where})`;
   // Widgets the agent itself put into the chat are always answered: the agent is waiting.
@@ -57,5 +57,12 @@ export function formatEvent(ev, { autoReact = true } = {}) {
       text = `[event] ${tag}: ${q(JSON.stringify(ev), 400)}`;
       trigger = false;
   }
-  return { text, trigger: trigger && (autoReact || fromChat) };
+  trigger = trigger && (autoReact || fromChat);
+  // Lesson chats: the lesson pane leads. Remind the tutor on every turn it is pulled into
+  // (this also reaches resumed sessions whose system prompt predates the rule).
+  if (trigger && lessonFirst) text += fromChat ? LESSON_FIRST_CHAT : LESSON_FIRST_LESSON;
+  return { text, trigger };
 }
+
+const LESSON_FIRST_LESSON = '\n(Lesson-first: address only this concept. Re-explain it differently, then verify with a fresh question on the same concept. Do not move on to later sections or new concepts.)';
+const LESSON_FIRST_CHAT = '\n(Lesson-first: if this confirms the concept, say what they got right, record evidence and hand back to the lesson in one line, then stop. If not, re-explain and verify again. Do not move on to later sections or new concepts.)';

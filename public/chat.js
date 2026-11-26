@@ -159,8 +159,8 @@ export class ChatView {
     const w = document.createElement('div');
     w.className = 'welcome';
     const intro = {
-      lesson: '<strong>Your tutor is ready.</strong> Click <em>Teach me this</em> for a guided walkthrough, answer the questions in the lesson (wrong answers come straight here), or select any text in the lesson and click <em>Ask about this</em>.',
-      general: '<strong>Hi!</strong> Pick a lesson on the left, or ask what to learn next.',
+      lesson: '<strong>Your tutor is on call.</strong> Work through the lesson and answer its questions: when you get one wrong, I step in to explain that idea and check it with a question or two, then hand you back to the lesson. Ask me anything, or select lesson text and click <em>Ask about this</em>. Prefer a guided walkthrough? Click <em>Teach me this</em>.',
+      general: '<strong>Hi!</strong> Pick a lesson from the dashboard, or ask what to learn next.',
       review: '<strong>Review session.</strong> Your tutor will quiz you on what is due. Say “start” when ready.',
       author: '<strong>Lesson authoring.</strong> The tutor is researching and writing your next lesson. It will appear in the dashboard automatically.',
     }[this.kind];

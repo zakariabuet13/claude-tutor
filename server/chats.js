@@ -204,10 +204,10 @@ export class ChatManager {
 
   handleEvent(chatId, ev) {
     const c = this.get(chatId);
-    const { text, trigger } = formatEvent(ev, { autoReact: this.app.store.getSettings().autoReact !== false });
+    const { text, trigger } = formatEvent(ev, { autoReact: this.app.store.getSettings().autoReact !== false, lessonFirst: c.kind === 'lesson' });
     if (ev.source === 'chat' && ev.id) this.app.store.appendChat(chatId, { t: 'widget_answer', id: ev.id, event: ev });
     if (ev.widget !== 'section' && ev.widget !== 'flow' && ev.widget !== 'diagram') {
-      this.record(chatId, { t: 'event', text: text.replace(/^\[event\]\s*/, ''), trigger, widget: ev.widget, isCorrect: ev.isCorrect });
+      this.record(chatId, { t: 'event', text: text.split('\n')[0].replace(/^\[event\]\s*/, ''), trigger, widget: ev.widget, isCorrect: ev.isCorrect });
     }
     if (trigger) this.send(chatId, { text, isEvent: true });
     else {

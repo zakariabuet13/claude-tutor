@@ -266,6 +266,19 @@ $('settings').addEventListener('close', () => {
   send({ type: 'settings', settings: { model: f.model.value, authorModel: f.authorModel.value, effort: f.effort.value, autoReact: f.autoReact.checked } });
 });
 
+// ---------- chat side (right by default; saved per browser) ----------
+function chatSide() {
+  return document.documentElement.dataset.chatSide === 'left' ? 'left' : 'right';
+}
+function applyChatSide(side) {
+  if (side === 'left') document.documentElement.dataset.chatSide = 'left';
+  else delete document.documentElement.dataset.chatSide;
+  try { localStorage.setItem('tutor.chatSide', side); } catch {}
+  $('sideBtn').title = `Chat is on the ${side}. Click to move it to the ${side === 'left' ? 'right' : 'left'}.`;
+}
+$('sideBtn').addEventListener('click', () => applyChatSide(chatSide() === 'left' ? 'right' : 'left'));
+applyChatSide(chatSide());
+
 // ---------- divider ----------
 (() => {
   const div = $('divider');
@@ -282,7 +295,9 @@ $('settings').addEventListener('close', () => {
   div.addEventListener('pointermove', (e) => {
     if (!div.classList.contains('drag')) return;
     const r = split.getBoundingClientRect();
-    const pct = Math.max(25, Math.min(80, ((e.clientX - r.left) / r.width) * 100));
+    // --left-w is the lesson pane's width, wherever it sits.
+    const x = chatSide() === 'left' ? r.right - e.clientX : e.clientX - r.left;
+    const pct = Math.max(25, Math.min(80, (x / r.width) * 100));
     document.documentElement.style.setProperty('--left-w', pct.toFixed(1) + '%');
   });
   const end = () => {

@@ -44,5 +44,7 @@ Chat ids: a lesson id, `_general` (dashboard), `_review`, `_author`.
 - The tutor's tools: `Read, Write, Edit, Glob, Grep, WebSearch, WebFetch` + the tutor MCP. No shell. File writes are auto-accepted inside the workspace only.
 - The persona and authoring prompts are composed from the skill files at each session start, so editing `TUTOR-PERSONA.md` applies to the next new chat (resumed sessions keep their recorded system prompt; use **New chat**).
 - Sessions also appear in Claude Code's `/resume` list for the workspace, named `tutor: <chatId>`.
+- Lesson-first: in lesson chats the lesson pane leads. The tutor steps in only on a wrong answer, submitted work, or a question; it re-explains that one concept, verifies with a question or two, then hands back to the lesson. It walks section by section only when asked (**Teach me this**). The rule is appended to the persona by `server/index.js` (new chats) and repeated on each triggered event by `server/events.js` (also reaches resumed chats).
+- Chat side: the ⇆ button in the header moves the chat to the left or right of the lesson (saved per browser).
 - Theme: the ◐/☀/☾ button in the header cycles Auto (follows the OS) → Light → Dark. It is saved per browser and applied to the app, the lesson pane, chat widgets, code highlighting and Mermaid diagrams. Lessons opened standalone follow the OS.
 - Usage-limit errors show a banner with the reset time; the header meter shows the 5-hour and weekly windows from the CLI's rate-limit events.

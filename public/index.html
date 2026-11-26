@@ -8,6 +8,8 @@
   <script>
     // Apply the saved theme before first paint (auto = follow the OS).
     try { var t = localStorage.getItem('tutor.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
+    // Same for the chat side (right by default).
+    try { if (localStorage.getItem('tutor.chatSide') === 'left') document.documentElement.dataset.chatSide = 'left'; } catch (e) {}
   </script>
   <link rel="stylesheet" href="/widgets/widgets.css">
   <link rel="stylesheet" href="/app/style.css">
@@ -27,6 +29,7 @@
     <div class="spacer"></div>
     <div class="usage" id="usage" hidden></div>
     <span class="conn" id="conn" title="Connection to the tutor server"></span>
+    <button class="icon-btn" id="sideBtn" type="button" aria-label="Move the chat to the other side">⇆</button>
     <button class="icon-btn" id="themeBtn" type="button" aria-label="Theme"></button>
     <button class="icon-btn" id="settingsBtn" type="button" title="Settings" aria-label="Settings">⚙</button>
   </header>

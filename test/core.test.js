@@ -51,6 +51,15 @@ test('parseLesson: meta, sections and text', () => {
   for (const s of l.sections) if (s.objective) assert.ok(l.objectives.some((o) => o.id === s.objective), s.objective);
 });
 
+test('formatEvent: lesson-first reminder only on triggered events in lesson chats', () => {
+  const base = { widget: 'quiz', id: 'q1', question: 'Q', chosenText: 'B', correctText: 'D' };
+  const wrong = formatEvent({ ...base, source: 'lesson', isCorrect: false }, { lessonFirst: true });
+  assert.match(wrong.text, /\n\(Lesson-first: address only this concept/);
+  assert.match(formatEvent({ ...base, source: 'chat', isCorrect: true }, { lessonFirst: true }).text, /hand back to the lesson/);
+  assert.doesNotMatch(formatEvent({ ...base, source: 'lesson', isCorrect: true }, { lessonFirst: true }).text, /Lesson-first/);
+  assert.doesNotMatch(formatEvent({ ...base, source: 'chat', isCorrect: true }).text, /Lesson-first/);
+});
+
 test('formatEvent: wrong lesson answers trigger, correct ones queue, chat widgets always trigger', () => {
   const base = { widget: 'quiz', id: 'q1', question: 'Q', chosenText: 'B', correctText: 'D' };
   assert.equal(formatEvent({ ...base, source: 'lesson', isCorrect: false }).trigger, true);

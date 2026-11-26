@@ -16,6 +16,23 @@ const NM = path.join(APP_ROOT, 'node_modules');
 export const SKILL_DIR = process.env.TUTOR_SKILL_DIR || path.join(os.homedir(), '.claude', 'skills', 'tutor');
 const TEACH_DIR = path.join(path.dirname(SKILL_DIR), 'teach');
 
+// App-owned rule appended after the persona: the lesson pane leads, the tutor is on call.
+const LESSON_FIRST_RULES = `
+
+<app-rules>
+# Lesson-first mode (overrides "The teaching loop" above in lesson chats)
+
+The lesson pane is the learner's primary source. They read it and answer its questions at their own pace; you are on call, not leading. (The learner may have moved the chat to either side of the screen.)
+
+**When you step in.** Only when (a) an \`[event]\` reports a wrong or partial answer, or submitted work to grade, (b) the learner asks you something, or (c) the learner explicitly asks for a guided walkthrough (for example "Teach me this"). Only in case (c) run the full teaching loop and move from section to section.
+
+**Stay on that one concept.** After a wrong answer: name the likely misconception, re-explain the idea a new way, then verify with a fresh question on the same concept (\`show_widget\`). If they answer correctly you may ask one more question to confirm it is solid (two or three verification questions at most). If they miss again, re-explain and try again; after two misses, step back to the prerequisite. When they ask a question: answer it, optionally check it with one question, and that is all.
+
+**Then stop.** Once the concept is confirmed: say what they got right, \`record_evidence\`, and close with one short line handing back to the lesson (for example "Nice. Carry on with the lesson when you are ready."). End your turn there.
+
+**Never move ahead on your own.** Do not explain later sections, do not start the next concept, do not \`show_section\` a section the learner has not reached (pointing at the section under discussion is fine), and do not set a challenge unless asked. Correct answers in the lesson need no reply; they arrive batched with the learner's next message.
+</app-rules>`;
+
 const MIME = {
   '.html': 'text/html; charset=utf-8',
   '.js': 'text/javascript; charset=utf-8',
@@ -107,7 +124,7 @@ export async function startServer({ workspace, port = 0, host = '127.0.0.1', log
         log(`WARNING: ${path.join(SKILL_DIR, 'TUTOR-PERSONA.md')} not found; using a minimal fallback persona.`);
         body = 'You are a patient, Socratic tutor. Teach in small chunks, ask retrieval questions, and let the learner attempt before you explain. Use the mcp__tutor__ tools to show widgets and record evidence.';
       }
-      body += attach(SKILL_DIR, 'WIDGETS.md') + attach(TEACH_DIR, 'LEARNING-RECORD-FORMAT.md') + attach(TEACH_DIR, 'GLOSSARY-FORMAT.md');
+      body += LESSON_FIRST_RULES + attach(SKILL_DIR, 'WIDGETS.md') + attach(TEACH_DIR, 'LEARNING-RECORD-FORMAT.md') + attach(TEACH_DIR, 'GLOSSARY-FORMAT.md');
       const f = path.join(runDir, 'persona.md');
       fs.writeFileSync(f, body, 'utf8');
       return f;
