@@ -72,6 +72,9 @@ function onMessage(m) {
     case 'chat_event':
       if (m.chatId === chat.chatId) chat.handle(m.ev);
       break;
+    case 'lesson_state':
+      if (m.lessonId === paneLesson) postToLesson({ cmd: 'restore', answers: m.answers });
+      break;
     case 'show_section':
       if (m.chatId === chat.chatId) showSection(m.lessonId, m.sectionId);
       break;
@@ -191,6 +194,7 @@ window.addEventListener('message', (e) => {
   if (m.source !== 'tutor-lesson') return;
   if (m.type === 'ready') {
     postToLesson({ cmd: 'theme', theme: themeAttr() });
+    send({ type: 'lesson_state', lessonId: m.lessonId });
     if (pendingSection && pendingSection.lessonId === m.lessonId) {
       postToLesson({ cmd: 'show_section', sectionId: pendingSection.sectionId });
       pendingSection = null;

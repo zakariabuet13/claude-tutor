@@ -19,6 +19,7 @@ export function renderDashboard(root, state, actions) {
     <div class="dash-head">
       <h1>${esc(state.workspaceName || 'Workspace')}</h1>
       <p>${lessons.length} lesson${lessons.length === 1 ? '' : 's'} · ${mastered}/${total} objectives mastered</p>
+      ${(state.roadmaps || []).map((r) => `<a class="roadmap-link" href="/ws/reference/${encodeURIComponent(r.file)}" target="_blank" rel="noopener">🗺 ${esc(r.title)} ↗</a>`).join('')}
     </div>
     <div class="dash-cards">
       <div class="dash-card">

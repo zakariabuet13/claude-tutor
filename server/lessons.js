@@ -69,6 +69,21 @@ export class Lessons extends EventEmitter {
   }
 }
 
+// Roadmap pages are any reference/*roadmap*.html in the workspace.
+export function listRoadmaps(workspace) {
+  const dir = path.join(workspace, 'reference');
+  let files = [];
+  try {
+    files = fs.readdirSync(dir).filter((f) => /roadmap.*\.html$/i.test(f)).sort();
+  } catch {
+    return [];
+  }
+  return files.map((file) => {
+    const html = fs.readFileSync(path.join(dir, file), 'utf8');
+    return { file, title: decode((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || file).trim()) };
+  });
+}
+
 export function parseLesson(file, html) {
   const id = file.replace(/\.html$/i, '');
   const title = decode((html.match(/<title[^>]*>([\s\S]*?)<\/title>/i)?.[1] || id).trim());

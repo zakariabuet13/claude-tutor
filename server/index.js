@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url';
 import { WebSocketServer } from 'ws';
 import { Store } from './store.js';
 import { Progress } from './progress.js';
-import { Lessons } from './lessons.js';
+import { Lessons, listRoadmaps } from './lessons.js';
 import { ChatManager } from './chats.js';
 
 const APP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -164,6 +164,7 @@ export async function startServer({ workspace, port = 0, host = '127.0.0.1', log
       workspace,
       workspaceName: path.basename(workspace),
       lessons: list,
+      roadmaps: listRoadmaps(workspace),
       progress: progress.summary(list),
       settings: store.getSettings(),
       rateLimit: chats.rateLimit,
@@ -331,8 +332,16 @@ export async function startServer({ workspace, port = 0, host = '127.0.0.1', log
           case 'send':
             if (typeof m.text === 'string' && m.text.trim()) chats.send(m.chatId, { text: m.text, display: m.display });
             break;
-          case 'event':
-            if (m.event && typeof m.event === 'object') chats.handleEvent(m.chatId, m.event);
+          case 'event': {
+            const ev = m.event;
+            if (!ev || typeof ev !== 'object') break;
+            // Save first: the answer must survive even if the tutor session fails to start.
+            if (ev.source === 'lesson' && lessons.get(ev.lessonId)) store.saveLessonAnswer(ev.lessonId, ev);
+            chats.handleEvent(m.chatId, ev);
+            break;
+          }
+          case 'lesson_state':
+            reply({ type: 'lesson_state', lessonId: m.lessonId, answers: store.getLessonAnswers(m.lessonId) });
             break;
           case 'stop':
             await chats.stop(m.chatId);

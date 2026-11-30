@@ -157,8 +157,12 @@
       return sec ? sec.getAttribute('data-objective') : null;
     }
     emit(detail) {
-      var d = Object.assign({ widget: this.widgetName, id: this.id || (this._spec && this._spec.id) || null, objective: this.objective() }, detail);
+      var d = Object.assign({ widget: this.widgetName, id: this.id || (this._spec && this._spec.id) || null, key: this.stateKey(), objective: this.objective() }, detail);
       this.dispatchEvent(new CustomEvent('tutor-event', { detail: d, bubbles: true, composed: true }));
+    }
+    // Identifies this widget across reloads: its id, else its position among same-type widgets.
+    stateKey() {
+      return this.id || (this._spec && this._spec.id) || this.localName + '@' + Array.prototype.indexOf.call(document.querySelectorAll(this.localName), this);
     }
     restore() {}
     label(text) { return h('div', { class: 'tw-label', text: text }); }
@@ -488,9 +492,16 @@
         root.append(h('div', { class: 'tw-reveal-front', html: c.front || '' }),
           h('div', { class: 'tw-muted', text: 'Answer in your head first, then reveal.' }), show, back, rate);
       };
+      this._resume = function (ratings) {
+        i = 0;
+        tally = { 'got it': 0, partly: 0, missed: 0 };
+        while (i < cards.length && ratings[i] in tally) { tally[ratings[i]]++; i++; }
+        draw();
+      };
       draw();
       this.mount(root);
     }
+    restore(ev) { if (ev.ratings && this._resume) this._resume(ev.ratings); }
   }
 
   // ---------- t-order (drag steps into order) ----------
@@ -922,12 +933,23 @@
       if (sel) sel.removeAllRanges();
     });
 
+    var restore = function (answers) {
+      var byKey = {};
+      (answers || []).forEach(function (a) { byKey[a.key] = a; });
+      document.querySelectorAll(window.TutorWidgets.types.map(function (t) { return 't-' + t; }).join(',')).forEach(function (w) {
+        var saved = w.stateKey && byKey[w.stateKey()];
+        if (!saved) return;
+        try { w.restore(saved); } catch (e) { if (window.console) console.error(e); }
+      });
+    };
+
     window.addEventListener('message', function (e) {
       if (e.source !== window.parent) return;
       var m = e.data || {};
       if (m.source !== 'tutor-app') return;
       if (m.cmd === 'show_section') showSection(m.sectionId);
       if (m.cmd === 'theme') setTheme(m.theme);
+      if (m.cmd === 'restore') restore(m.answers);
     });
     post({ type: 'ready', lessonId: lessonId });
   }
