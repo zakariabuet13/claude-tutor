@@ -1,5 +1,6 @@
 // Tutor app server: static UI, workspace files, WebSocket chat bridge, internal tool API.
 import http from 'node:http';
+import net from 'node:net';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
@@ -10,6 +11,7 @@ import { Store } from './store.js';
 import { Progress } from './progress.js';
 import { Lessons, listRoadmaps } from './lessons.js';
 import { ChatManager } from './chats.js';
+import { allowedHost, gate, hasKey, isLocal, lanAddresses, loadKey } from './lan.js';
 
 const APP_ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
 const NM = path.join(APP_ROOT, 'node_modules');
@@ -90,10 +92,20 @@ export function syncWidgets(workspace) {
   return copied;
 }
 
-export async function startServer({ workspace, port = 0, host = '127.0.0.1', log = console.log }) {
+// Windows lets 127.0.0.1 and 0.0.0.0 listeners share a port, so EADDRINUSE alone is not enough.
+const answers = (port) => new Promise((resolve) => {
+  const socket = net.connect({ port, host: '127.0.0.1' });
+  const done = (busy) => { socket.destroy(); resolve(busy); };
+  socket.setTimeout(500, () => done(false));
+  socket.once('connect', () => done(true));
+  socket.once('error', () => done(false));
+});
+
+export async function startServer({ workspace, port = 0, lan = false, log = console.log }) {
   workspace = path.resolve(workspace);
   const store = new Store(workspace);
   store.ensure();
+  const key = lan ? loadKey(store) : null;
   const progress = new Progress(store);
   const lessons = new Lessons(workspace);
   const token = crypto.randomBytes(24).toString('hex');
@@ -222,11 +234,6 @@ export async function startServer({ workspace, port = 0, host = '127.0.0.1', log
   }
 
   // ---------- HTTP ----------
-  const allowedHost = (h) => {
-    const hostOnly = String(h || '').replace(/:\d+$/, '');
-    return hostOnly === '127.0.0.1' || hostOnly === 'localhost';
-  };
-
   const sendFile = (res, file, { noCache = false } = {}) => {
     fs.stat(file, (err, st) => {
       if (err || !st.isFile()) return notFound(res);
@@ -251,9 +258,21 @@ export async function startServer({ workspace, port = 0, host = '127.0.0.1', log
   };
 
   const server = http.createServer(async (req, res) => {
-    if (!allowedHost(req.headers.host)) return json(res, 403, { error: 'bad host' });
-    const url = new URL(req.url, 'http://127.0.0.1');
-    const p = url.pathname;
+    if (!allowedHost(req.headers.host, lan)) return json(res, 403, { error: 'bad host' });
+    // A malformed request target must not crash the server (anyone on the LAN can send one).
+    let p;
+    try { p = new URL(`http://tutor${req.url}`).pathname; } catch { return json(res, 400, { error: 'bad request' }); }
+
+    if (p === '/internal/tool' && !isLocal(req)) return json(res, 403, { error: 'local only' });
+    const access = gate(req, { key, port: app.port });
+    if (access.action === 'set-cookie') {
+      res.writeHead(302, { location: access.location, 'set-cookie': access.cookie, 'cache-control': 'no-store' });
+      return res.end();
+    }
+    if (access.action === 'deny') {
+      res.writeHead(401, { 'content-type': 'text/plain; charset=utf-8' });
+      return res.end('Access key required: open the LAN link printed by tutor --lan.');
+    }
 
     if (p === '/internal/tool' && req.method === 'POST') {
       const given = String(req.headers['x-tutor-token'] || '');
@@ -306,10 +325,15 @@ export async function startServer({ workspace, port = 0, host = '127.0.0.1', log
   // ---------- WebSocket ----------
   const wss = new WebSocketServer({ noServer: true, maxPayload: 4 * 1024 * 1024 });
   server.on('upgrade', (req, socket, head) => {
-    const origin = req.headers.origin || '';
     let originOk = false;
-    try { originOk = allowedHost(new URL(origin).host) && new URL(origin).port === String(app.port); } catch {}
-    if (!allowedHost(req.headers.host) || !originOk || new URL(req.url, 'http://x').pathname !== '/socket') {
+    let pathOk = false;
+    try {
+      const origin = new URL(req.headers.origin || '');
+      originOk = allowedHost(origin.host, lan) && origin.port === String(app.port);
+      pathOk = new URL(`http://tutor${req.url}`).pathname === '/socket';
+    } catch {}
+    const keyOk = isLocal(req) || hasKey(req, key, app.port);
+    if (!allowedHost(req.headers.host, lan) || !originOk || !pathOk || !keyOk) {
       socket.write('HTTP/1.1 403 Forbidden\r\n\r\n');
       return socket.destroy();
     }
@@ -382,20 +406,26 @@ export async function startServer({ workspace, port = 0, host = '127.0.0.1', log
     });
   });
 
-  await new Promise((resolve, reject) => {
+  const host = lan ? '0.0.0.0' : '127.0.0.1';
+  const listen = (n) => new Promise((resolve, reject) => {
     server.once('error', reject);
-    server.listen(port, host, resolve);
-  }).catch(async (err) => {
-    if (err.code !== 'EADDRINUSE' || port === 0) throw err;
-    log(`Port ${port} busy; picking a free one.`);
-    await new Promise((resolve, reject) => {
-      server.once('error', reject);
-      server.listen(0, host, resolve);
-    });
+    server.listen(n, host, () => { server.off('error', reject); resolve(); });
   });
+  const pickFree = () => {
+    log(`Port ${port} busy; picking a free one.`);
+    return listen(0);
+  };
+  if (port !== 0 && await answers(port)) await pickFree();
+  else {
+    await listen(port).catch((err) => {
+      if (err.code !== 'EADDRINUSE' || port === 0) throw err;
+      return pickFree();
+    });
+  }
   app.port = server.address().port;
   const url = `http://127.0.0.1:${app.port}/app/`;
-  store.writeJSON('server.json', { port: app.port, pid: process.pid, url, startedAt: new Date().toISOString() });
+  const lanUrls = lan ? lanAddresses().map((ip) => `http://${ip}:${app.port}/app/?key=${key}`) : [];
+  store.writeJSON('server.json', { port: app.port, pid: process.pid, url, lan, lanUrls, startedAt: new Date().toISOString() });
 
   const close = () => {
     chats.shutdown();
@@ -408,5 +438,5 @@ export async function startServer({ workspace, port = 0, host = '127.0.0.1', log
     server.close();
   };
 
-  return { url, port: app.port, token, close, chats, server };
+  return { url, lanUrls, port: app.port, token, close, chats, server };
 }

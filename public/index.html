@@ -10,6 +10,64 @@
     try { var t = localStorage.getItem('tutor.theme'); if (t === 'light' || t === 'dark') document.documentElement.dataset.theme = t; } catch (e) {}
     // Same for the chat side (right by default).
     try { if (localStorage.getItem('tutor.chatSide') === 'left') document.documentElement.dataset.chatSide = 'left'; } catch (e) {}
+    // Stack the chat under the lesson on portrait tablets and on phones. Decided here, not by a CSS
+    // media query, because iPad browsers (all WebKit) can keep the pre-rotation viewport after turning.
+    (function () {
+      var root = document.documentElement;
+      var touch = matchMedia('(pointer: coarse)').matches;
+      function screenPortrait() {
+        var o = screen.orientation && screen.orientation.type;
+        if (o) return o.indexOf('portrait') === 0;
+        if (typeof window.orientation === 'number') return window.orientation % 180 === 0;
+        return matchMedia('(orientation: portrait)').matches;
+      }
+      function layout() {
+        // On touch devices trust the device's orientation and screen size over a possibly stale viewport.
+        var portrait = touch ? screenPortrait() : innerHeight > innerWidth;
+        var w = innerWidth;
+        if (touch) w = Math.min(w, portrait ? Math.min(screen.width, screen.height) : Math.max(screen.width, screen.height));
+        if (w <= 600 || (portrait && w <= 900)) root.dataset.stacked = '';
+        else delete root.dataset.stacked;
+      }
+      function rotated() {
+        // Re-setting the viewport makes WebKit lay the page out again at the new width.
+        var vp = document.querySelector('meta[name="viewport"]');
+        if (vp) {
+          vp.content = 'width=device-width, initial-scale=1, minimum-scale=1';
+          setTimeout(function () { vp.content = 'width=device-width, initial-scale=1'; }, 50);
+        }
+        layout();
+        setTimeout(layout, 300); // sizes can settle late after a rotation
+      }
+      addEventListener('resize', layout);
+      addEventListener('orientationchange', rotated);
+      if (screen.orientation && screen.orientation.addEventListener) screen.orientation.addEventListener('change', rotated);
+      layout();
+    })();
+    // TEMPORARY: /app/?debug=1 shows live viewport numbers, to diagnose rotation on iPad.
+    if (/[?&]debug=1/.test(location.search)) addEventListener('DOMContentLoaded', function () {
+      var box = document.createElement('pre'), log = [];
+      box.style.cssText = 'position:fixed;left:8px;top:56px;z-index:99999;margin:0;padding:8px;font:12px/1.35 monospace;background:rgba(0,0,0,.82);color:#0f0;border-radius:6px;pointer-events:none;white-space:pre';
+      document.body.appendChild(box);
+      function r(n) { return Math.round(n * 100) / 100; }
+      function note(e) { log.unshift(new Date().toTimeString().slice(0, 8) + ' ' + e.type + ' ' + innerWidth + 'x' + innerHeight); log.length = Math.min(log.length, 6); }
+      addEventListener('resize', note); addEventListener('orientationchange', note);
+      if (window.visualViewport) visualViewport.addEventListener('resize', note);
+      setInterval(function () {
+        var vv = window.visualViewport, de = document.documentElement, b = document.body.getBoundingClientRect();
+        box.textContent = [
+          'inner      ' + innerWidth + ' x ' + innerHeight,
+          'outer      ' + outerWidth + ' x ' + outerHeight,
+          'client     ' + de.clientWidth + ' x ' + de.clientHeight,
+          'body       ' + r(b.width) + ' x ' + r(b.height),
+          'visualVP   ' + (vv ? r(vv.width) + ' x ' + r(vv.height) + ' scale ' + r(vv.scale) + ' off ' + r(vv.offsetLeft) + ',' + r(vv.offsetTop) : 'n/a'),
+          'screen     ' + screen.width + ' x ' + screen.height + ' ' + (screen.orientation ? screen.orientation.type : 'o=' + window.orientation),
+          'mq portrait ' + matchMedia('(orientation: portrait)').matches + '  stacked ' + ('stacked' in de.dataset),
+          'scroll     ' + r(scrollX) + ',' + r(scrollY) + '  doc ' + de.scrollWidth + ' x ' + de.scrollHeight,
+          'events:'
+        ].concat(log).join('\n');
+      }, 300);
+    });
   </script>
   <link rel="stylesheet" href="/widgets/widgets.css">
   <link rel="stylesheet" href="/app/style.css">

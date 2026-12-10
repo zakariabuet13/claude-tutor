@@ -12,10 +12,29 @@ npm link                      # installs the `tutor` command
 tutor D:\Learning\cybersecurity            # or: cd into a workspace and run `tutor`
 tutor --detach                # background; log in .tutor/server.log
 tutor --port 5000 --no-open
+tutor --lan                   # also reachable from phones etc. on your network
 npm test
 ```
 
-One instance per workspace: running `tutor` again just opens the browser on the running one. The server listens on `127.0.0.1` only (default port 4317, falls back to a free one).
+One instance per workspace: running `tutor` again just opens the browser on the running one. Without `--lan` the server listens on `127.0.0.1` only (default port 4317, falls back to a free one).
+
+## LAN access (`--lan`)
+
+`tutor --lan` also listens on your network and prints links like `http://192.168.1.20:4317/app/?key=…`. Open one on the other device once; it stores the key in a cookie (30 days) and drops it from the address bar. This PC needs no key on `127.0.0.1`. If the tutor is already running without `--lan`, stop it first.
+
+Security:
+
+- Plain HTTP: traffic, including the key, is readable on the network. Trusted home network only; never port-forward it.
+- Anyone with the link can drive the tutor: spend your subscription's usage, and have it read and write files in the workspace.
+- Revoke: delete `<workspace>/.tutor/lan-key` and restart. A new key is generated.
+
+Windows firewall (admin PowerShell; the network must be set to **Private**):
+
+```powershell
+New-NetFirewallRule -DisplayName "Tutor app" -Direction Inbound -Protocol TCP -LocalPort 4317 -Action Allow -Profile Private -RemoteAddress LocalSubnet
+```
+
+The rule covers port 4317 only; if that was busy and another port was picked, free it and restart.
 
 ## Layout
 
@@ -23,6 +42,7 @@ One instance per workspace: running `tutor` again just opens the browser on the 
 | --- | --- |
 | `bin/tutor.js` | CLI: single-instance check, `--detach`, opens the browser |
 | `server/index.js` | HTTP (UI, workspace files, vendor libs), WebSocket bridge, internal tool API |
+| `server/lan.js` | `--lan`: accepted Host names, access key and cookie |
 | `server/chats.js` | One `claude` process per active chat (max 3 live), transcripts, event queueing, resume |
 | `server/claude-session.js` | Spawns `claude -p --input-format stream-json …`, parses events, interrupt |
 | `server/mcp-tutor.js` | MCP server (stdio, spawned by claude) exposing `show_section`, `show_widget`, `record_evidence`, `set_mastery`, `schedule_review`, `get_progress` |
@@ -35,7 +55,7 @@ One instance per workspace: running `tutor` again just opens the browser on the 
 
 ## Per-workspace state (`<workspace>/.tutor/`)
 
-`progress.json` (objectives, evidence, review schedule), `sessions.json` (chat → claude session id for `--resume`), `settings.json` (model, effort, auto-react), `chats/<chatId>.jsonl` (transcripts; **New chat** archives them), `server.json`, `server.log`.
+`progress.json` (objectives, evidence, review schedule), `sessions.json` (chat → claude session id for `--resume`), `settings.json` (model, effort, auto-react), `chats/<chatId>.jsonl` (transcripts; **New chat** archives them), `server.json`, `server.log`, `lan-key` (with `--lan`; the key also appears in `server.json` and `server.log`).
 
 Chat ids: a lesson id, `_general` (dashboard), `_review`, `_author`.
 
