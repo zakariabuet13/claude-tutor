@@ -72,6 +72,9 @@ function onMessage(m) {
     case 'chat_event':
       if (m.chatId === chat.chatId) chat.handle(m.ev);
       break;
+    case 'lesson_state':
+      if (m.lessonId === paneLesson) postToLesson({ cmd: 'restore', answers: m.answers });
+      break;
     case 'show_section':
       if (m.chatId === chat.chatId) showSection(m.lessonId, m.sectionId);
       break;
@@ -191,6 +194,7 @@ window.addEventListener('message', (e) => {
   if (m.source !== 'tutor-lesson') return;
   if (m.type === 'ready') {
     postToLesson({ cmd: 'theme', theme: themeAttr() });
+    send({ type: 'lesson_state', lessonId: m.lessonId });
     if (pendingSection && pendingSection.lessonId === m.lessonId) {
       postToLesson({ cmd: 'show_section', sectionId: pendingSection.sectionId });
       pendingSection = null;
@@ -283,9 +287,14 @@ applyChatSide(chatSide());
 (() => {
   const div = $('divider');
   const split = $('split');
+  // Side by side resizes the lesson's width, stacked its height; each is saved separately.
+  const sizes = { '--left-w': 'tutor.leftWidth', '--left-h': 'tutor.leftHeight' };
+  const stacked = () => getComputedStyle(split).flexDirection === 'column';
   try {
-    const saved = localStorage.getItem('tutor.leftWidth');
-    if (saved) document.documentElement.style.setProperty('--left-w', saved);
+    for (const [prop, key] of Object.entries(sizes)) {
+      const saved = localStorage.getItem(key);
+      if (saved) document.documentElement.style.setProperty(prop, saved);
+    }
   } catch {}
   div.addEventListener('pointerdown', (e) => {
     div.setPointerCapture(e.pointerId);
@@ -295,16 +304,19 @@ applyChatSide(chatSide());
   div.addEventListener('pointermove', (e) => {
     if (!div.classList.contains('drag')) return;
     const r = split.getBoundingClientRect();
-    // --left-w is the lesson pane's width, wherever it sits.
+    // Both sizes are the lesson pane's, wherever it sits.
+    const column = stacked();
     const x = chatSide() === 'left' ? r.right - e.clientX : e.clientX - r.left;
-    const pct = Math.max(25, Math.min(80, (x / r.width) * 100));
-    document.documentElement.style.setProperty('--left-w', pct.toFixed(1) + '%');
+    const share = column ? (e.clientY - r.top) / r.height : x / r.width;
+    const pct = Math.max(25, Math.min(80, share * 100));
+    document.documentElement.style.setProperty(column ? '--left-h' : '--left-w', pct.toFixed(1) + '%');
   });
   const end = () => {
     if (!div.classList.contains('drag')) return;
     div.classList.remove('drag');
     split.classList.remove('dragging');
-    try { localStorage.setItem('tutor.leftWidth', getComputedStyle(document.documentElement).getPropertyValue('--left-w').trim()); } catch {}
+    const prop = stacked() ? '--left-h' : '--left-w';
+    try { localStorage.setItem(sizes[prop], getComputedStyle(document.documentElement).getPropertyValue(prop).trim()); } catch {}
   };
   div.addEventListener('pointerup', end);
   div.addEventListener('pointercancel', end);

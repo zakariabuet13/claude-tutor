@@ -7,6 +7,7 @@
   --accent: var(--tw-accent);
   --accent-soft: var(--tw-accent-soft);
   --left-w: 58%;
+  --left-h: 55%;
   font-family: var(--tw-sans);
   color: var(--fg);
 }
@@ -42,23 +43,26 @@ button { font: inherit; }
 .pane { min-width: 0; min-height: 0; }
 .left { width: var(--left-w); position: relative; background: var(--panel); }
 .right { flex: 1; }
-.divider { width: 6px; cursor: col-resize; background: var(--bg); border-left: 1px solid var(--border); border-right: 1px solid var(--border); flex: none; }
+.divider { width: 6px; cursor: col-resize; background: var(--bg); border-left: 1px solid var(--border); border-right: 1px solid var(--border); flex: none; touch-action: none; }
 .divider:hover, .divider.drag { background: var(--accent-soft); }
 .lesson-frame { width: 100%; height: 100%; border: 0; display: block; background: var(--panel); }
+.lesson-frame[hidden] { display: none; } /* display:block above would otherwise beat [hidden] */
 .split.dragging iframe { pointer-events: none; }
 /* chat on the left: DOM order stays lesson, divider, chat */
 :root[data-chat-side="left"] .split { flex-direction: row-reverse; }
-@media (max-width: 900px) {
-  .split, :root[data-chat-side="left"] .split { flex-direction: column; }
-  .left { width: auto; height: 55%; }
-  .divider { display: none; }
-}
+/* stacked (data-stacked, set by the script in index.html): narrow portrait screens and phones */
+:root[data-stacked] .split, :root[data-stacked][data-chat-side="left"] .split { flex-direction: column; }
+:root[data-stacked] .left { width: auto; height: var(--left-h); }
+/* horizontal handle, tall enough to grab by finger */
+:root[data-stacked] .divider { width: auto; height: 16px; cursor: row-resize; display: flex; align-items: center; justify-content: center; border: 0; border-top: 1px solid var(--border); border-bottom: 1px solid var(--border); }
+:root[data-stacked] .divider::before { content: ""; width: 40px; height: 4px; border-radius: 2px; background: var(--muted); opacity: .5; }
 
 /* dashboard */
 .dashboard { height: 100%; overflow-y: auto; padding: 1.6rem clamp(1rem, 4vw, 2.6rem) 3rem; }
 .dashboard[hidden] { display: none; }
 .dash-head h1 { margin: 0 0 .2rem; font-size: 1.6rem; letter-spacing: -.01em; }
 .dash-head p { margin: 0; color: var(--muted); }
+.roadmap-link { display: inline-block; margin: .6rem .9rem 0 0; font-weight: 600; color: var(--tw-accent); }
 .dash-cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(220px, 1fr)); gap: .9rem; margin: 1.4rem 0 2rem; }
 .dash-card { background: var(--tw-surface); border: 1px solid var(--border); border-radius: 12px; padding: 1rem 1.1rem; display: flex; flex-direction: column; gap: .55rem; }
 .dash-card h3 { margin: 0; font-size: .8rem; text-transform: uppercase; letter-spacing: .08em; color: var(--muted); }
@@ -90,7 +94,9 @@ button { font: inherit; }
 .chat-sub { font-size: .76rem; color: var(--muted); }
 .banner { padding: .6rem .9rem; font-size: .88rem; background: var(--tw-bad-soft); color: var(--fg); border-bottom: 1px solid var(--border); }
 .messages { flex: 1; overflow-y: auto; padding: 1rem .9rem 1.4rem; display: flex; flex-direction: column; gap: .7rem; scroll-behavior: auto; }
-.msg { max-width: 100%; line-height: 1.55; font-size: .95rem; }
+/* items must not shrink when the list overflows: overflow:hidden chips would collapse to bare borders */
+.messages > * { flex-shrink: 0; }
+.msg {max-width: 100%; line-height: 1.55; font-size: .95rem; }
 .msg.user { align-self: flex-end; max-width: 85%; background: var(--accent); color: #fff; padding: .55rem .8rem; border-radius: 14px 14px 4px 14px; white-space: pre-wrap; word-wrap: break-word; }
 .msg.user blockquote { margin: 0 0 .4rem; padding-left: .6rem; border-left: 3px solid rgba(255,255,255,.6); opacity: .92; white-space: pre-wrap; }
 .msg.assistant { align-self: stretch; background: var(--panel); border: 1px solid var(--border); padding: .65rem .9rem; border-radius: 4px 14px 14px 14px; overflow-wrap: anywhere; }

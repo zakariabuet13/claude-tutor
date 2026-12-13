@@ -2,6 +2,8 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
+const RESTORABLE = new Set(['quiz', 'order', 'fill', 'challenge', 'reveal']);
+
 export class Store {
   constructor(workspace) {
     this.workspace = workspace;
@@ -54,6 +56,26 @@ export class Store {
     const next = { ...this.getSettings(), ...patch };
     this.writeJSON('settings.json', next);
     return next;
+  }
+
+  // lesson-answers.json: { [lessonId]: { [widgetKey]: event } }. Kept apart from chats so
+  // "New chat" does not wipe what the learner answered in the lesson.
+  getLessonAnswers(lessonId) {
+    return Object.values(this.readJSON('lesson-answers.json', {})[lessonId] || {});
+  }
+
+  saveLessonAnswer(lessonId, ev) {
+    // View-only events (sections, flows, diagrams) carry nothing to restore.
+    if (!ev.key || !RESTORABLE.has(ev.widget)) return;
+    const all = this.readJSON('lesson-answers.json', {});
+    const lesson = (all[lessonId] ||= {});
+    if (ev.widget === 'reveal') {
+      // One event per rated card; card 1 starts a new run.
+      const ratings = ev.card === 1 ? [] : lesson[ev.key]?.ratings || [];
+      ratings[ev.card - 1] = ev.rating;
+      lesson[ev.key] = { ...ev, ratings };
+    } else lesson[ev.key] = ev;
+    this.writeJSON('lesson-answers.json', all);
   }
 
   chatFile(chatId) {
